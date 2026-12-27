@@ -10,6 +10,7 @@ import argparse
 import json
 import re
 import time
+from collections import Counter
 from pathlib import Path
 
 from google.genai import types
@@ -21,7 +22,7 @@ from app.config import settings
 from app.db import Database
 from app.llm import GeminiLLM
 from app.main import get_index
-from app.retrieval import Index, rrf
+from app.retrieval import Index
 from app.tools import Toolbox
 
 HERE = Path(__file__).parent
@@ -38,6 +39,17 @@ def score(name: str, rankings: list[list[int]], targets: list[int]) -> None:
     hit = lambda k: sum(1 for r in ranks if r and r <= k) / n
     mrr = sum(1 / r for r in ranks if r) / n
     print(f"{name:<22} hit@1 {hit(1):.0%}   hit@4 {hit(4):.0%}   MRR {mrr:.2f}   ({n} questions)")
+
+
+def rrf(rankings: list[list[int]], k: int = 60) -> list[int]:
+    """Reciprocal Rank Fusion: each list gives a chunk 1/(k + rank) points.
+    This is how hybrid search merges two rankings. The app doesn't use it, because
+    it scored lower than vector search alone. It uses ranks because BM25 and cosine scores are on different scales."""
+    points: Counter = Counter()
+    for ranking in rankings:
+        for rank, idx in enumerate(ranking, start=1):
+            points[idx] += 1 / (k + rank)
+    return [idx for idx, _ in points.most_common()]
 
 
 def retrieval(keyword_only: bool) -> None:

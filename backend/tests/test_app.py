@@ -22,9 +22,10 @@ from app.backup import AIUnavailable, FallbackLLM, GroqLLM
 from app.chunking import Chunk, chunk_words, load_chunks, parse_note, topics_by_class
 from app.config import settings
 from app.db import Database
-from app.retrieval import Index, rrf, tokenize
+from app.retrieval import Index, tokenize
 from app.tools import Toolbox
 from app.worker import worker
+from evals.run import rrf
 
 
 class FakeLLM:
@@ -154,6 +155,13 @@ def test_chunking():
 
 def test_notes_cover_every_class():
     assert all(len(topics) >= 4 for topics in topics_by_class(settings.notes_dir).values())
+
+
+def test_keywords_are_only_the_backup():
+    chunks = [Chunk(0, "T", "T: A", "apple", 1, 2), Chunk(1, "T", "T: B", "ball", 1, 2)]
+    index = Index(chunks, nearest=lambda vector, level, n: [1, 0][:n])
+    assert [c.id for c in index.search("apple", np.ones(3), 1)] == [1]   # meaning decides
+    assert [c.id for c in index.search("apple", None, 1)] == [0]         # no embedding, so words decide
 
 
 def test_rrf_rewards_agreement():

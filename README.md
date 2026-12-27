@@ -4,7 +4,7 @@ An agentic RAG tutor for Class 1 to 12 maths. It gives one hint at a time, check
 
 It is built for parents, teachers and adults learning again (18+), because the Gemini API's terms don't allow apps for under-18s. Anyone can try it as a guest, without an account.
 
-**Python · FastAPI · Gemini · hybrid RAG (embeddings + BM25) · SymPy · PostgreSQL + pgvector (Neon) · React · TypeScript**
+**Python · FastAPI · Gemini · RAG with vector search · SymPy · PostgreSQL + pgvector (Neon) · React · TypeScript**
 
 ```
 React  ──►  FastAPI  ──►  Agent loop  ◄──►  Gemini (backup: Groq)
@@ -12,7 +12,7 @@ React  ──►  FastAPI  ──►  Agent loop  ◄──►  Gemini (backup: 
           login and     ┌─────┼──────────────────┐
           saved chats   │     │                  │
               │    search_notes   maths tools   get_progress
-              │    vector+BM25,   SymPy, in a      │
+              │    vector search, SymPy, in a      │
               │    class filter   timed process    │
               └──────────── PostgreSQL ────────────┘
 ```
@@ -23,7 +23,7 @@ React  ──►  FastAPI  ──►  Agent loop  ◄──►  Gemini (backup: 
 |---|---|
 | LLMs make calculation mistakes | SymPy does the arithmetic, algebra, calculus and matrices. The LLM explains |
 | LLMs state wrong facts confidently | Explanations come from retrieved notes and cite them as [1], [2] |
-| Keyword search misses paraphrases | Embeddings search by meaning, and BM25 catches exact terms |
+| Keyword search misses paraphrases | Embeddings search by meaning |
 | Many hosts wipe local files | Notes and vectors live in PostgreSQL with pgvector, next to users and chats |
 | Class 12 notes confuse a Class 5 question | Every chunk is tagged with its classes and filtered before ranking |
 | A hard integral can freeze a server | Maths runs in a separate process that is stopped after 10 seconds |
@@ -76,9 +76,13 @@ Retrieval: 77 questions written the way people ask them, each with one correct s
 | Search | hit@1 | hit@4 | MRR |
 |---|---|---|---|
 | Keyword, all classes | 65% | 86% | 0.74 |
+| Vector, all classes | 97% | 100% | 0.99 |
+| Hybrid, all classes | 84% | 92% | 0.89 |
 | Keyword, class filter | 68% | 87% | 0.77 |
-| Vector, class filter | run it | run it | run it |
-| Hybrid, class filter | run it | run it | run it |
+| Vector, class filter | **99%** | **100%** | **0.99** |
+| Hybrid, class filter | 84% | 95% | 0.89 |
+
+The app first used hybrid search. Vector search alone did better, so the app now uses that and keeps keywords as the backup. Rank fusion gives both searches an equal say, so weaker keyword matches push some right answers down. The notes and questions have the same author and the set is small, so expect lower scores on real questions.
 
 Maths: 65 problems, the bare LLM against the agent with tools: *run it*.
 
@@ -107,7 +111,7 @@ $env:TEST_DATABASE_URL = "your Neon connection string"; pytest
 | `backend/app/agent.py` | The agent loop and the system prompt |
 | `backend/app/tools.py` | Tool declarations and handlers |
 | `backend/app/chunking.py`, `ingest.py` | Documents → chunks → embeddings → database |
-| `backend/app/retrieval.py` | BM25, rank fusion, joining both searches |
+| `backend/app/retrieval.py` | Vector search, with BM25 keyword search as the backup |
 | `backend/app/maths.py`, `worker.py` | Safe parser, SymPy, time limit |
 | `backend/app/llm.py` | The only file that calls Gemini |
 | `backend/app/backup.py` | Groq, and switching to it |

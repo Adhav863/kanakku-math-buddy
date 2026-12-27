@@ -1,9 +1,13 @@
 """Step 2 of RAG: find the chunks that best match a question.
 
-Two searches run and their rankings are merged:
-  - vector search finds the same MEANING ("bigger by a fifth" ~ "20% increase").
-    PostgreSQL does this one, in vector_store.py
-  - BM25 finds the same WORDS ("discriminant" -> the discriminant section)
+  - Vector search finds the same MEANING ("bigger by a fifth" ~ "20% increase").
+    It answers every question. PostgreSQL does the work, in vector_store.py
+  - Keyword search (BM25) finds the same WORDS. It needs no AI, so it is the
+    backup for when embeddings are out of quota.
+
+An earlier version merged both rankings ("hybrid search"). On our 77 test
+questions that found the right note 95% of the time, against 100% for vector
+search alone, so it was dropped. evals/run.py still measures all three.
 
 Both first drop chunks from classes above the learner's. Lower classes stay,
 because a Class 10 question often needs a Class 7 idea.
@@ -51,16 +55,6 @@ class BM25:
         return out
 
 
-def rrf(rankings: list[list[int]], k: int = 60) -> list[int]:
-    """Reciprocal Rank Fusion: each list gives a chunk 1/(k + rank) points.
-    It uses ranks because BM25 and cosine scores are on different scales."""
-    points: Counter = Counter()
-    for ranking in rankings:
-        for rank, idx in enumerate(ranking, start=1):
-            points[idx] += 1 / (k + rank)
-    return [idx for idx, _ in points.most_common()]
-
-
 # (question vector, class level, how many) -> note ids, closest first
 Nearest = Callable[[np.ndarray, int | None, int], list[int]]
 
@@ -86,11 +80,12 @@ class Index:
         return [int(i) for i in np.argsort(-scores, kind="stable")[:n] if scores[i] > 0]
 
     def search(self, query: str, query_vector: np.ndarray | None, top_k: int, class_level: int | None = None) -> list[Chunk]:
-        rankings = [self.rank_keyword(query, class_level)]
-        if query_vector is not None:  # None when embeddings are out of quota
-            rankings.insert(0, self.rank_vector(query_vector, class_level))
-        merged = rrf(rankings)
-        return [self.chunks[i] for i in merged[:top_k]]
+        """query_vector is None when embeddings are out of quota."""
+        if query_vector is not None:
+            best = self.rank_vector(query_vector, class_level, top_k)
+        else:
+            best = self.rank_keyword(query, class_level, top_k)
+        return [self.chunks[i] for i in best]
 
     def topics(self, class_level: int | None = None) -> list[str]:
         """Topics a learner in this class would practise."""

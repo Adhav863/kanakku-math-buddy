@@ -58,11 +58,11 @@ Someone types: *For x² − 5x + 6 = 0 I got 2 and 4.*
 - **pgvector:** a PostgreSQL extension that stores vectors and finds the closest ones with `ORDER BY embedding <=> question`.
 - **Exact or approximate:** we compare every note, which is exact and takes about 2 ms for 134 notes. An HNSW index is much faster for millions, but can miss the best match.
 - **BM25:** keyword scoring. Rare words count more, repeats count less and less, and long chunks get no unfair advantage.
-- **Hybrid search:** both searches together, since they fail on different questions.
+- **Hybrid search:** both searches together. It is common advice, because they often fail on different questions. We tried it and dropped it, because vector search alone scored higher.
 - **Pre-filtering:** chunks above the chosen class are dropped *before* ranking. If you ranked first and filtered after, all the top results might be thrown away.
-- **RRF:** merges two rankings by giving each chunk 1/(60 + rank) points per list. It uses ranks because the two raw scores are on different scales.
+- **RRF:** how hybrid search merges two rankings, giving each chunk 1/(60 + rank) points per list. It uses ranks because the two raw scores are on different scales. The code is in `evals/run.py`.
 
-**Run:** `python -m evals.run retrieval --keyword-only` and look at the misses. One is *"distance around a round wheel"*. The notes say "circumference", so no useful word matches. That is why embeddings exist.
+**Run:** `python -m evals.run retrieval --keyword-only` and look at the misses. One is *"distance around a round wheel"*. The notes say "circumference", so no useful word matches. That is why embeddings exist. Now ask the app *"how much space is inside a round shape"*. Keyword search never finds the Circles note, and ranks "Rounding and estimating" second because of the word "round".
 
 **Break it:** set `TOP_K=1`, restart and ask broad questions. Then try 10. Next, ask about integrals with the level set to Class 5, then Class 12, and compare the sources.
 
@@ -126,6 +126,8 @@ Someone types: *For x² − 5x + 6 = 0 I got 2 and 4.*
 
 Read every NO by hand. If tools don't help much, say so. An honest small gain with a reason sounds better in an interview than a big number you can't defend.
 
+Our results with the class filter: keyword 87% hit@4, hybrid 95%, vector 100%. Hybrid lost because it gives both searches an equal vote, so wrong keyword matches push right notes down.
+
 The class filter only moves keyword hit@4 from 86% to 87%. Be ready to say why: most wrong matches come from the same class, not a higher one. The filter still matters for the wording and level of the answer.
 
 **Explain it:** The same author wrote both the notes and the test questions. Why is that a weakness, and how would you fix it?
@@ -149,6 +151,9 @@ With 134 small chunks, you almost could. It stops working with several textbooks
 
 **Which vector database did you use, and why?**
 PostgreSQL with pgvector. I started with NumPy files because the data was small. Before deploying I moved, because many hosts wipe local files and I already used PostgreSQL. I checked that both gave the same rankings. A dedicated one such as Pinecone or Qdrant makes sense at a much larger scale.
+
+**Why not hybrid search?**
+I built it first, because it's the usual advice. On 77 questions, vector search alone reached 100% hit@4 and hybrid 95%, so I switched and kept keywords as the backup for when embeddings fail. My set is small and has few searches for exact names or codes, where keywords help most, so I'd test again with real questions.
 
 **Why no HNSW index?**
 With 134 notes, comparing them all is exact and fast. HNSW is approximate, and filters such as class can make it return too few results. I'd add it when searches became slow, and measure what it misses.
@@ -201,7 +206,7 @@ Fill in the blanks with your own results. Delete any line you can't explain.
 **Kanakku: Agentic RAG Maths Tutor** | Python, FastAPI, Gemini, PostgreSQL, pgvector, SymPy, React, TypeScript
 
 - Built an LLM agent with 9 tools that retrieves maths notes, solves algebra and calculus exactly, and adapts practice to each user's weak topics
-- Implemented hybrid retrieval (pgvector embeddings + BM25 with rank fusion) with class-level filtering, reaching __% hit@4 against an 87% keyword baseline on 77 test questions
+- Built and measured three retrieval methods on 77 test questions, and chose pgvector search over hybrid (100% vs 95% hit@4, against an 87% keyword baseline)
 - Used SymPy for calculation in place of the LLM, moving accuracy from __% to __% on a 65-problem benchmark
 - Added guest access that upgrades to an account without losing chats, and automatic fallback to a second AI provider when quota runs out
 - Built login with Argon2 and server-side sessions, per-user chat history in PostgreSQL, and time-limited maths in separate processes
