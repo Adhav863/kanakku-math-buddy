@@ -14,10 +14,26 @@ class Settings(BaseSettings):
     embed_model: str = "gemini-embedding-2"
     embed_dims: int = 768
 
-    top_k: int = 4             # chunks given to the LLM per search
-    max_agent_steps: int = 5   # stops the agent looping forever
-    history_messages: int = 10 # how much of the chat the LLM sees
-    requests_per_minute: int = 20
+    # Optional backup, used when Gemini runs out. Leave empty to turn it off.
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-120b"
+
+    database_url: str = ""
+    secure_cookies: bool = False
+    session_days: int = 30
+
+    top_k: int = 4              # chunks given to the LLM per search
+    max_agent_steps: int = 5    # stops the agent looping forever
+    history_messages: int = 10  # how much of the chat the LLM sees
+    chats_per_minute: int = 20  # per user
+    logins_per_minute: int = 10 # per IP address
+
+    # Guests share your free Gemini quota, so they have daily limits.
+    guest_hours: int = 24
+    guest_messages: int = 10       # per guest
+    guest_messages_per_ip: int = 30
+    guest_messages_total: int = 200  # for all guests together
+    maths_timeout: float = 10   # seconds before a calculation is stopped
 
     notes_dir: Path = BACKEND / "data" / "notes"
     pdf_dir: Path = BACKEND / "data" / "pdfs"

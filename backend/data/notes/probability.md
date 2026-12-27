@@ -1,4 +1,5 @@
 # Probability
+Classes: 8-11
 
 ## Probability of an event
 

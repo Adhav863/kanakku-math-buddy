@@ -1,4 +1,5 @@
 # Trigonometry
+Classes: 10-11
 
 ## Sine, cosine and tangent
 

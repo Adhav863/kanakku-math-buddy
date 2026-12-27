@@ -1,4 +1,5 @@
 # Statistics
+Classes: 6-11
 
 ## Mean, median and mode
 

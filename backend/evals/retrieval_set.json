@@ -1,38 +1,387 @@
 [
-["Why can't I just add the tops and bottoms of two fractions?","Fractions: Adding and subtracting fractions"],
-["how to divide one fraction by another","Fractions: Multiplying and dividing fractions"],
-["what is a denominator","Fractions: What a fraction means"],
-["I scored 18 out of 25, what is that out of 100","Percentages: What percent means"],
-["price went up 10% then down 10%, why is it not the same","Percentages: Percentage increase and decrease"],
-["shop gives 15% off the marked price","Percentages: Profit, loss and discount"],
-["money in the bank growing on its own interest every year","Percentages: Simple and compound interest"],
-["steps to solve 3x + 5 = 20","Linear Equations: Solving a linear equation in one variable"],
-["x appears on the left and the right, what do I do","Linear Equations: Variables on both sides"],
-["how do I convert an age story into algebra","Linear Equations: Turning a word problem into an equation"],
-["two unknowns x and y, elimination method","Linear Equations: Pairs of linear equations"],
-["what shape is the graph of a quadratic","Quadratic Equations: Standard form and roots"],
-["splitting the middle term","Quadratic Equations: Solving by factorisation"],
-["formula that works for every quadratic","Quadratic Equations: The quadratic formula"],
-["how to know if a quadratic has no real solutions without solving","Quadratic Equations: The discriminant and nature of roots"],
-["alpha plus beta equals minus b by a","Quadratic Equations: Sum and product of roots"],
-["is (a+b) squared equal to a squared plus b squared","Algebraic Identities: Square identities"],
-["trick to multiply 102 by 98 quickly","Algebraic Identities: Difference of two squares"],
-["how to know if a sequence goes up by the same amount","Arithmetic Progressions: What an AP is"],
-["find the 20th number in the pattern 4, 7, 10","Arithmetic Progressions: The nth term"],
-["add all numbers from 1 to 100","Arithmetic Progressions: Sum of the first n terms"],
-["longest side of a right triangle","Pythagoras Theorem: The theorem"],
-["how high does a leaning ladder reach","Pythagoras Theorem: Finding a shorter side"],
-["check whether sides 8, 15, 17 make a 90 degree triangle","Pythagoras Theorem: Testing for a right angle"],
-["space inside a trapezium","Mensuration: Area and perimeter of flat shapes"],
-["distance around a round wheel","Mensuration: Circles"],
-["how many litres does a cylindrical tank hold","Mensuration: Volume and surface area of solids"],
-["what does SOH CAH TOA mean","Trigonometry: Sine, cosine and tangent"],
-["value of tan 60","Trigonometry: Values for standard angles"],
-["why is sin squared plus cos squared equal to 1","Trigonometry: Trigonometric identities"],
-["finding how tall a building is using the angle you look up at","Trigonometry: Heights and distances"],
-["chance of getting an even number on a die","Probability: Probability of an event"],
-["probability of at least one head","Probability: The complement of an event"],
-["how many red cards are in a deck","Probability: Coins, dice and cards"],
-["difference between mean, median and mode","Statistics: Mean, median and mode"],
-["why is average salary misleading when one person is very rich","Statistics: Choosing the right average"]
+ [
+  "Why can't I just add the tops and bottoms of two fractions?",
+  "Fractions: Adding and subtracting fractions",
+  6
+ ],
+ [
+  "how to divide one fraction by another",
+  "Fractions: Multiplying and dividing fractions",
+  6
+ ],
+ [
+  "what is a denominator",
+  "Fractions: What a fraction means",
+  6
+ ],
+ [
+  "I scored 18 out of 25, what is that out of 100",
+  "Percentages: What percent means",
+  8
+ ],
+ [
+  "price went up 10% then down 10%, why is it not the same",
+  "Percentages: Percentage increase and decrease",
+  8
+ ],
+ [
+  "shop gives 15% off the marked price",
+  "Percentages: Profit, loss and discount",
+  8
+ ],
+ [
+  "money in the bank growing on its own interest every year",
+  "Percentages: Simple and compound interest",
+  8
+ ],
+ [
+  "steps to solve 3x + 5 = 20",
+  "Linear Equations: Solving a linear equation in one variable",
+  8
+ ],
+ [
+  "x appears on the left and the right, what do I do",
+  "Linear Equations: Variables on both sides",
+  8
+ ],
+ [
+  "how do I convert an age story into algebra",
+  "Linear Equations: Turning a word problem into an equation",
+  8
+ ],
+ [
+  "two unknowns x and y, elimination method",
+  "Linear Equations: Pairs of linear equations",
+  8
+ ],
+ [
+  "what shape is the graph of a quadratic",
+  "Quadratic Equations: Standard form and roots",
+  10
+ ],
+ [
+  "splitting the middle term",
+  "Quadratic Equations: Solving by factorisation",
+  10
+ ],
+ [
+  "formula that works for every quadratic",
+  "Quadratic Equations: The quadratic formula",
+  10
+ ],
+ [
+  "how to know if a quadratic has no real solutions without solving",
+  "Quadratic Equations: The discriminant and nature of roots",
+  10
+ ],
+ [
+  "alpha plus beta equals minus b by a",
+  "Quadratic Equations: Sum and product of roots",
+  10
+ ],
+ [
+  "is (a+b) squared equal to a squared plus b squared",
+  "Algebraic Identities: Square identities",
+  8
+ ],
+ [
+  "trick to multiply 102 by 98 quickly",
+  "Algebraic Identities: Difference of two squares",
+  8
+ ],
+ [
+  "how to know if a sequence goes up by the same amount",
+  "Arithmetic Progressions: What an AP is",
+  10
+ ],
+ [
+  "find the 20th number in the pattern 4, 7, 10",
+  "Arithmetic Progressions: The nth term",
+  10
+ ],
+ [
+  "add all numbers from 1 to 100",
+  "Arithmetic Progressions: Sum of the first n terms",
+  10
+ ],
+ [
+  "longest side of a right triangle",
+  "Pythagoras Theorem: The theorem",
+  8
+ ],
+ [
+  "how high does a leaning ladder reach",
+  "Pythagoras Theorem: Finding a shorter side",
+  8
+ ],
+ [
+  "check whether sides 8, 15, 17 make a 90 degree triangle",
+  "Pythagoras Theorem: Testing for a right angle",
+  8
+ ],
+ [
+  "space inside a trapezium",
+  "Mensuration: Area and perimeter of flat shapes",
+  9
+ ],
+ [
+  "distance around a round wheel",
+  "Mensuration: Circles",
+  9
+ ],
+ [
+  "how many litres does a cylindrical tank hold",
+  "Mensuration: Volume and surface area of solids",
+  9
+ ],
+ [
+  "what does SOH CAH TOA mean",
+  "Trigonometry: Sine, cosine and tangent",
+  10
+ ],
+ [
+  "value of tan 60",
+  "Trigonometry: Values for standard angles",
+  10
+ ],
+ [
+  "why is sin squared plus cos squared equal to 1",
+  "Trigonometry: Trigonometric identities",
+  10
+ ],
+ [
+  "finding how tall a building is using the angle you look up at",
+  "Trigonometry: Heights and distances",
+  10
+ ],
+ [
+  "chance of getting an even number on a die",
+  "Probability: Probability of an event",
+  10
+ ],
+ [
+  "probability of at least one head",
+  "Probability: The complement of an event",
+  10
+ ],
+ [
+  "how many red cards are in a deck",
+  "Probability: Coins, dice and cards",
+  10
+ ],
+ [
+  "difference between mean, median and mode",
+  "Statistics: Mean, median and mode",
+  10
+ ],
+ [
+  "why is average salary misleading when one person is very rich",
+  "Statistics: Choosing the right average",
+  10
+ ],
+ [
+  "my child counts the same toys twice",
+  "Numbers and Counting: Counting objects",
+  1
+ ],
+ [
+  "how do I explain that 34 is not 304",
+  "Numbers and Counting: Tens and ones",
+  2
+ ],
+ [
+  "what to do when the ones add up to more than nine",
+  "Addition and Subtraction: Adding with carrying",
+  2
+ ],
+ [
+  "52 minus 27, she writes 35",
+  "Addition and Subtraction: Subtracting with borrowing",
+  2
+ ],
+ [
+  "does a square match itself when folded",
+  "Shapes and Patterns: Symmetry",
+  3
+ ],
+ [
+  "easy way to remember the 7 times table",
+  "Multiplication and Division: Learning tables",
+  3
+ ],
+ [
+  "17 sweets for 5 children, how many are left",
+  "Multiplication and Division: Sharing and remainders",
+  3
+ ],
+ [
+  "train leaves at 9:40 and reaches at 11:15, how long is the journey",
+  "Time, Money and Measurement: Working out how long something takes",
+  4
+ ],
+ [
+  "how many paise in a rupee and how to give back change",
+  "Time, Money and Measurement: Money and change",
+  3
+ ],
+ [
+  "how many zeros in one crore",
+  "Place Value and Large Numbers: Lakhs and crores",
+  5
+ ],
+ [
+  "should I add or multiply first",
+  "Place Value and Large Numbers: Order of operations",
+  5
+ ],
+ [
+  "is 1 a prime number",
+  "Factors and Multiples: Prime and composite numbers",
+  5
+ ],
+ [
+  "two bells ring every 12 and 18 minutes, when do they ring together",
+  "Factors and Multiples: HCF and LCM",
+  6
+ ],
+ [
+  "is 0.45 bigger than 0.5",
+  "Decimals: What decimals mean",
+  5
+ ],
+ [
+  "why is minus times minus plus",
+  "Integers: Multiplying and dividing integers",
+  7
+ ],
+ [
+  "divide 500 rupees between two people 2 to 3",
+  "Ratio and Proportion: Ratios",
+  6
+ ],
+ [
+  "more workers finish faster, how many days",
+  "Ratio and Proportion: Direct and inverse proportion",
+  8
+ ],
+ [
+  "convert km per hour to metres per second",
+  "Ratio and Proportion: Speed, distance and time",
+  7
+ ],
+ [
+  "do the angles of a triangle always total 180",
+  "Lines, Angles and Triangles: Angles in a triangle and polygon",
+  7
+ ],
+ [
+  "why is anything to the power 0 equal to 1",
+  "Exponents and Roots: Zero and negative powers",
+  8
+ ],
+ [
+  "how do I simplify root 50",
+  "Exponents and Roots: Standard form and surds",
+  9
+ ],
+ [
+  "check if x - 1 divides a cubic exactly",
+  "Polynomials: Remainder and factor theorems",
+  9
+ ],
+ [
+  "length between two points on a graph",
+  "Coordinate Geometry: Distance and section formulas",
+  10
+ ],
+ [
+  "why is the angle in a half circle 90 degrees",
+  "Circle Theorems: Chords and angles in a circle",
+  9
+ ],
+ [
+  "find the height of a tree from its shadow",
+  "Similar Triangles: When triangles are similar",
+  10
+ ],
+ [
+  "25 like tea, 18 coffee, 10 both, how many like at least one",
+  "Sets: Counting with Venn diagrams",
+  11
+ ],
+ [
+  "undo a function, get x back from y",
+  "Relations and Functions: One-one, onto and inverse functions",
+  11
+ ],
+ [
+  "choose 2 players from a team when order is not important",
+  "Permutations and Combinations: Permutation or combination",
+  11
+ ],
+ [
+  "square root of a negative number",
+  "Complex Numbers: The number i",
+  11
+ ],
+ [
+  "add up halves forever 1 + 1/2 + 1/4",
+  "Geometric Progressions: Sum of a GP",
+  11
+ ],
+ [
+  "why does the sign flip when dividing by a negative",
+  "Linear Inequalities: Solving an inequality",
+  11
+ ],
+ [
+  "how steep is a curve at one point",
+  "Limits and Derivatives: What a derivative is",
+  11
+ ],
+ [
+  "derivative of x squared times sin x",
+  "Limits and Derivatives: Rules of differentiation",
+  11
+ ],
+ [
+  "differentiate sin of x squared, a function inside another",
+  "Applications of Derivatives: The chain rule",
+  12
+ ],
+ [
+  "largest rectangle I can fence with 40 metres of wire",
+  "Applications of Derivatives: Maxima and minima",
+  12
+ ],
+ [
+  "area under a curve between two values",
+  "Integrals: Definite integrals and area",
+  12
+ ],
+ [
+  "why do we write plus C",
+  "Integrals: Integration as the reverse of differentiation",
+  12
+ ],
+ [
+  "when can a matrix not be inverted",
+  "Matrices and Determinants: Determinant",
+  12
+ ],
+ [
+  "how to test if two vectors are at right angles",
+  "Vectors and 3D Geometry: Dot product",
+  12
+ ],
+ [
+  "solve dy/dx = 2xy",
+  "Differential Equations: Separating the variables",
+  12
+ ],
+ [
+  "ball is red, which box did it come from",
+  "Conditional Probability: Bayes' theorem",
+  12
+ ]
 ]

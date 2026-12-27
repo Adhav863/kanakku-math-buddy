@@ -1,4 +1,5 @@
 # Linear Equations
+Classes: 7-10
 
 ## Solving a linear equation in one variable
 

@@ -1,45 +1,59 @@
-# Kanakku: an agentic RAG maths tutor
+# Kanakku: your math buddy
 
-*Kanakku* is Tamil for maths. It is a tutor for classes 8 to 10 that looks up its own notes, does its maths with a real maths engine, and remembers which topics each student is weak in.
+An agentic RAG tutor for Class 1 to 12 maths. It gives one hint at a time, checks every answer with a real maths engine, and shows which note an explanation came from. *Kanakku* is Tamil for maths.
 
-**Python · FastAPI · Gemini · hybrid RAG (embeddings + BM25) · SymPy · SQLite · React**
+It is built for parents, teachers and adults learning again (18+), because the Gemini API's terms don't allow apps for under-18s. Anyone can try it as a guest, without an account.
+
+**Python · FastAPI · Gemini · hybrid RAG (embeddings + BM25) · SymPy · PostgreSQL (Neon) · React · TypeScript**
 
 ```
-React  ──►  FastAPI  ──►  Agent loop  ◄──►  Gemini
-                              │
-              ┌───────────────┼────────────────┐
-         search_notes    calculate /       get_progress
-         (vector+BM25)   solve_equation /  (SQLite)
-                         check_answer (SymPy)
+React  ──►  FastAPI  ──►  Agent loop  ◄──►  Gemini (backup: Groq)
+              │               │
+          login and     ┌─────┼──────────────────┐
+          saved chats   │     │                  │
+              │    search_notes   maths tools   get_progress
+              │    vector+BM25,   SymPy, in a      │
+              │    class filter   timed process    │
+              └──────────── PostgreSQL ────────────┘
 ```
 
 ## Why it is built this way
 
 | Problem | What this project does |
 |---|---|
-| LLMs make calculation mistakes | SymPy does the maths. The LLM is told to explain and never calculate |
-| LLMs state wrong facts confidently | Answers are based on retrieved notes and cite them as [1], [2] |
+| LLMs make calculation mistakes | SymPy does the arithmetic, algebra, calculus and matrices. The LLM explains |
+| LLMs state wrong facts confidently | Explanations come from retrieved notes and cite them as [1], [2] |
 | Keyword search misses paraphrases | Embeddings search by meaning, and BM25 catches exact terms |
-| A chatbot forgets the student | Marks are saved by code after each checked answer, and drive what to practise |
-| An API key in the browser can be stolen | The key stays on the server |
+| Class 12 notes confuse a Class 5 question | Every chunk is tagged with its classes and filtered before ranking |
+| A hard integral can freeze a server | Maths runs in a separate process that is stopped after 10 seconds |
+| Sign-up forms put people off | Guests can start at once. Their chats last 24 hours, and move to their account if they sign up or log in |
+| Guests could use up the free AI quota | Daily limits per guest, per IP address and for all guests together, counted before the AI is called |
+| The free AI quota can still run out | Groq takes over, and search falls back to keywords. Users can also bring their own Gemini key |
+| Chats and progress must stay private | Argon2 passwords, hashed session tokens, and a user check in every query |
 
 ## Run it
 
-You need Python 3.11+, Node 20.19+ and a [Gemini API key](https://aistudio.google.com/apikey).
+You need Python 3.10+, Node 22.12+, a [Gemini API key](https://aistudio.google.com/apikey) and a free [Neon](https://neon.com) project.
 
 ```bash
 cd backend
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+.venv\Scripts\Activate.ps1       # Mac or Linux: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env             # Windows: copy .env.example .env
-# paste your key into .env, then:
-pytest                           # needs no key
-python -m app.ingest             # builds the search index
-uvicorn app.main:app --reload    # http://localhost:8000/docs
+copy .env.example .env           # Mac or Linux: cp .env.example .env
 ```
 
-In a second terminal:
+Put `GEMINI_API_KEY` and `DATABASE_URL` in `backend/.env`. In Neon, the address is under **Connect > Connection string**. Then:
+
+```bash
+pytest                           # needs no key
+python -m app.ingest             # builds the search index
+uvicorn app.main:app --reload    # API docs at http://localhost:8000/docs
+```
+
+`GROQ_API_KEY` is optional. Without it there is no backup.
+
+The tables are created or updated on the first visit. In a second terminal:
 
 ```bash
 cd frontend
@@ -47,19 +61,25 @@ npm install
 npm run dev                      # http://localhost:5173
 ```
 
-To add a textbook, put the PDF in `backend/data/pdfs/`, run `python -m app.ingest` and restart the server. Answers then cite its page numbers. Scanned PDFs have no text to read and need OCR first.
+## Add your own material
+
+- **Notes:** add a `.md` file to `backend/data/notes/`. Start it with `# Topic` and `Classes: 8-10`, then use a `## Heading` for each idea.
+- **PDFs:** put them in `backend/data/pdfs/`. Name one `class10-anything.pdf` to mark its class. Scanned PDFs need OCR first.
+
+Then run `python -m app.ingest` and restart the server.
 
 ## Results
 
-Retrieval: 36 student-style questions, each with one correct section out of 38.
+Retrieval: 77 questions written the way people ask them, each with one correct section out of 134.
 
 | Search | hit@1 | hit@4 | MRR |
 |---|---|---|---|
-| Keyword (BM25) | 72% | 86% | 0.80 |
-| Vector | run it | run it | run it |
-| Hybrid | run it | run it | run it |
+| Keyword, all classes | 65% | 86% | 0.74 |
+| Keyword, class filter | 68% | 87% | 0.77 |
+| Vector, class filter | run it | run it | run it |
+| Hybrid, class filter | run it | run it | run it |
 
-Maths: 50 problems, bare LLM against the agent with tools: *run it*.
+Maths: 65 problems, the bare LLM against the agent with tools: *run it*.
 
 ```bash
 cd backend
@@ -67,27 +87,46 @@ python -m evals.run retrieval
 python -m evals.run maths --limit 10
 ```
 
+## Tests
+
+`pytest` covers the maths engine, RAG and agent with a fake LLM. The login and chat tests need a database, and are skipped without one. To include them, set `TEST_DATABASE_URL`. They only touch users that they create, and delete them afterwards.
+
+```powershell
+$env:TEST_DATABASE_URL = "your Neon connection string"; pytest
+```
+
 ## Files
 
 | File | Job |
 |---|---|
-| `backend/app/main.py` | API, input checks, rate limit |
+| `backend/app/main.py` | Chat routes, rate limit, serving the built site |
+| `backend/app/auth.py` | Guests, sign up, log in, sessions |
+| `backend/app/db.py` | Tables and every SQL query |
 | `backend/app/agent.py` | The agent loop and the system prompt |
 | `backend/app/tools.py` | Tool declarations and handlers |
 | `backend/app/chunking.py`, `ingest.py` | Documents → chunks → embeddings → index |
-| `backend/app/retrieval.py` | Vector search, BM25, rank fusion |
-| `backend/app/maths.py` | Safe parser and SymPy |
-| `backend/app/db.py` | Progress and chat history |
+| `backend/app/retrieval.py` | Class filter, vector search, BM25, rank fusion |
+| `backend/app/maths.py`, `worker.py` | Safe parser, SymPy, time limit |
 | `backend/app/llm.py` | The only file that calls Gemini |
+| `backend/app/backup.py` | Groq, and switching to it |
 | `backend/evals/` | Test questions and scoring |
+| `frontend/src/pages/` | Front page, login, chat |
 
 ## Deploy
 
-The `Dockerfile` builds everything into one container. On any Docker host, set `GEMINI_API_KEY` as a secret and deploy. On hosts without a persistent disk, progress is lost at each restart.
+The `Dockerfile` builds everything into one container. On any Docker host, set `GEMINI_API_KEY` and `DATABASE_URL` as secrets. The site must run on https, because the login cookie is only sent over https there.
+
+## Limits you can change
+
+Set any of these in `backend/.env`: `GUEST_MESSAGES` (10 a day), `GUEST_MESSAGES_PER_IP` (30), `GUEST_MESSAGES_TOTAL` (200), `GUEST_HOURS` (24), `CHATS_PER_MINUTE` (20).
 
 ## Known limits
 
-- There is no login. A random id in the browser stands in for one.
-- The rate limiter and SQLite suit one server. PostgreSQL with pgvector, plus Redis, would be the next step.
-- The maths engine covers arithmetic, basic functions and one-variable polynomial equations up to degree 4. It doesn't do proofs or geometry diagrams.
+- There is no email verification or password reset yet.
+- The 18+ rule is a notice on the start and sign-up pages. Nothing checks it.
+- Behind some proxies the IP address can be faked, so the total for all guests is the limit that really protects the quota.
+- Groq's free plan is small, so backup answers can be slow or run out.
+- Per-minute limits are kept in memory, so they suit one server. Redis would be the next step.
+- The notes are short and written for this project. They cover the main topics, not a full syllabus.
+- The maths engine doesn't do proofs, geometry diagrams or trigonometric equations.
 - The LLM turns a word problem into an equation. If it does that wrongly, SymPy solves the wrong equation correctly.

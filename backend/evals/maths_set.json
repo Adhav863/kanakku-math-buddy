@@ -1,52 +1,327 @@
 [
-["What is 17.5% of 4360?","4360*175/1000"],
-["Calculate 3478 × 926.","3478*926"],
-["Find 7/12 + 5/18 - 3/8 as a fraction.","7/12+5/18-3/8"],
-["Divide 45/56 by 27/64 and simplify.","(45/56)/(27/64)"],
-["What is the compound interest on ₹18,500 at 8% per year for 3 years, compounded yearly?","18500*(108/100)^3-18500"],
-["What is the simple interest on ₹27,450 at 6.5% per year for 4 years?","27450*65/1000*4"],
-["A phone marked ₹23,990 is sold at a 12% discount. What is the selling price?","23990*88/100"],
-["A trader buys an item for ₹640 and sells it for ₹752. What is the profit percent?","(752-640)/640*100"],
-["A price rises by 20% and then falls by 15%. What is the net percentage change?","(12/10*85/100-1)*100"],
-["After a 25% increase a price is ₹1,435. What was the original price?","1435/(125/100)"],
-["Solve 7x - 13 = 4x + 29.","7x-13=4x+29"],
-["Solve (2x - 3)/5 = (x + 4)/3.","(2x-3)/5=(x+4)/3"],
-["Solve 3(2x - 7) - 4(x - 5) = 17.","3(2x-7)-4(x-5)=17"],
-["Three consecutive integers add to 444. What is the smallest?","3x+3=444"],
-["A father is 4 times as old as his son. In 6 years he will be 3 times as old as his son. How old is the son now?","4x+6=3(x+6)"],
-["Solve x^2 - 17x + 66 = 0.","x^2-17x+66=0"],
-["Solve 6x^2 - 7x - 20 = 0.","6x^2-7x-20=0"],
-["Solve 3x^2 - 5x - 1 = 0. Give exact roots.","3x^2-5x-1=0"],
-["Solve 12x^2 + 11x - 15 = 0.","12x^2+11x-15=0"],
-["Solve 4x^2 - 28x + 49 = 0.","4x^2-28x+49=0"],
-["What is the discriminant of 5x^2 - 9x + 13 = 0?","(-9)^2-4*5*13"],
-["What is the sum of the roots of 7x^2 - 31x + 12 = 0?","31/7"],
-["Solve x^3 - 6x^2 + 11x - 6 = 0.","x^3-6x^2+11x-6=0"],
-["What is the 87th term of the AP 11, 18, 25, ...?","11+86*7"],
-["What is the sum of the first 64 terms of the AP 5, 9, 13, ...?","64/2*(2*5+63*4)"],
-["What is the sum of all multiples of 7 between 100 and 500?","57/2*(105+497)"],
-["Which term of the AP 8, 15, 22, ... is 358?","8+7(n-1)=358"],
-["A right triangle has legs 28 and 45. How long is the hypotenuse?","sqrt(28^2+45^2)"],
-["The hypotenuse is 65 and one leg is 33. How long is the other leg?","sqrt(65^2-33^2)"],
-["What is the diagonal of a rectangle 17 cm by 23 cm? Give the exact value.","sqrt(17^2+23^2)"],
-["What is the area of a trapezium with parallel sides 13.5 cm and 21.5 cm and height 8.4 cm?","35/2*84/10"],
-["What is the exact volume of a cone with radius 9 cm and height 14 cm, in terms of pi?","pi*81*14/3"],
-["What is the exact total surface area of a closed cylinder with radius 7 and height 15, in terms of pi?","2*pi*7*22"],
-["What is the exact volume of a sphere of radius 6, in terms of pi?","4/3*pi*216"],
-["What is the exact area of a sector of radius 12 and angle 75 degrees, in terms of pi?","75/360*pi*144"],
-["How many litres of water does a cuboid tank 2.4 m by 1.5 m by 1.1 m hold?","24/10*15/10*11/10*1000"],
-["What is the exact value of sin 60° × cos 30° + tan 45°?","sqrt(3)/2*sqrt(3)/2+1"],
-["If sin A = 20/29 and A is acute, what is tan A?","20/21"],
-["From 40 m away, a tower's top has an elevation of 60°. What is its exact height?","40*sqrt(3)"],
-["If tan A = 9/40 and A is acute, what is cos A?","40/41"],
-["Two dice are rolled. What is the probability that the total is 9?","4/36"],
-["Two dice are rolled. What is the probability that the total is at least 10?","6/36"],
-["Three coins are tossed. What is the probability of at least one head?","7/8"],
-["One card is drawn from 52. What is the probability that it is a king or a heart?","16/52"],
-["A bag has 5 red, 7 blue and 8 green balls. What is the probability of not drawing blue?","13/20"],
-["What is the mean of 23, 47, 38, 91, 56, 72 and 44?","(23+47+38+91+56+72+44)/7"],
-["The mean of 9 numbers is 34. One number, 58, is removed. What is the new mean?","(9*34-58)/8"],
-["What is the median of 14, 9, 27, 31, 18, 22, 5 and 40?","20"],
-["Calculate 1003 × 997.","1003*997"],
-["What is the value of x^2 + 1/x^2 if x + 1/x = 7?","47"]
+ [
+  "What is 17.5% of 4360?",
+  "4360*175/1000",
+  10
+ ],
+ [
+  "Calculate 3478 × 926.",
+  "3478*926",
+  10
+ ],
+ [
+  "Find 7/12 + 5/18 - 3/8 as a fraction.",
+  "7/12+5/18-3/8",
+  10
+ ],
+ [
+  "Divide 45/56 by 27/64 and simplify.",
+  "(45/56)/(27/64)",
+  10
+ ],
+ [
+  "What is the compound interest on ₹18,500 at 8% per year for 3 years, compounded yearly?",
+  "18500*(108/100)^3-18500",
+  10
+ ],
+ [
+  "What is the simple interest on ₹27,450 at 6.5% per year for 4 years?",
+  "27450*65/1000*4",
+  10
+ ],
+ [
+  "A phone marked ₹23,990 is sold at a 12% discount. What is the selling price?",
+  "23990*88/100",
+  10
+ ],
+ [
+  "A trader buys an item for ₹640 and sells it for ₹752. What is the profit percent?",
+  "(752-640)/640*100",
+  10
+ ],
+ [
+  "A price rises by 20% and then falls by 15%. What is the net percentage change?",
+  "(12/10*85/100-1)*100",
+  10
+ ],
+ [
+  "After a 25% increase a price is ₹1,435. What was the original price?",
+  "1435/(125/100)",
+  10
+ ],
+ [
+  "Solve 7x - 13 = 4x + 29.",
+  "7x-13=4x+29",
+  10
+ ],
+ [
+  "Solve (2x - 3)/5 = (x + 4)/3.",
+  "(2x-3)/5=(x+4)/3",
+  10
+ ],
+ [
+  "Solve 3(2x - 7) - 4(x - 5) = 17.",
+  "3(2x-7)-4(x-5)=17",
+  10
+ ],
+ [
+  "Three consecutive integers add to 444. What is the smallest?",
+  "3x+3=444",
+  10
+ ],
+ [
+  "A father is 4 times as old as his son. In 6 years he will be 3 times as old as his son. How old is the son now?",
+  "4x+6=3(x+6)",
+  10
+ ],
+ [
+  "Solve x^2 - 17x + 66 = 0.",
+  "x^2-17x+66=0",
+  10
+ ],
+ [
+  "Solve 6x^2 - 7x - 20 = 0.",
+  "6x^2-7x-20=0",
+  10
+ ],
+ [
+  "Solve 3x^2 - 5x - 1 = 0. Give exact roots.",
+  "3x^2-5x-1=0",
+  10
+ ],
+ [
+  "Solve 12x^2 + 11x - 15 = 0.",
+  "12x^2+11x-15=0",
+  10
+ ],
+ [
+  "Solve 4x^2 - 28x + 49 = 0.",
+  "4x^2-28x+49=0",
+  10
+ ],
+ [
+  "What is the discriminant of 5x^2 - 9x + 13 = 0?",
+  "(-9)^2-4*5*13",
+  10
+ ],
+ [
+  "What is the sum of the roots of 7x^2 - 31x + 12 = 0?",
+  "31/7",
+  10
+ ],
+ [
+  "Solve x^3 - 6x^2 + 11x - 6 = 0.",
+  "x^3-6x^2+11x-6=0",
+  10
+ ],
+ [
+  "What is the 87th term of the AP 11, 18, 25, ...?",
+  "11+86*7",
+  10
+ ],
+ [
+  "What is the sum of the first 64 terms of the AP 5, 9, 13, ...?",
+  "64/2*(2*5+63*4)",
+  10
+ ],
+ [
+  "What is the sum of all multiples of 7 between 100 and 500?",
+  "57/2*(105+497)",
+  10
+ ],
+ [
+  "Which term of the AP 8, 15, 22, ... is 358?",
+  "8+7(n-1)=358",
+  10
+ ],
+ [
+  "A right triangle has legs 28 and 45. How long is the hypotenuse?",
+  "sqrt(28^2+45^2)",
+  10
+ ],
+ [
+  "The hypotenuse is 65 and one leg is 33. How long is the other leg?",
+  "sqrt(65^2-33^2)",
+  10
+ ],
+ [
+  "What is the diagonal of a rectangle 17 cm by 23 cm? Give the exact value.",
+  "sqrt(17^2+23^2)",
+  10
+ ],
+ [
+  "What is the area of a trapezium with parallel sides 13.5 cm and 21.5 cm and height 8.4 cm?",
+  "35/2*84/10",
+  10
+ ],
+ [
+  "What is the exact volume of a cone with radius 9 cm and height 14 cm, in terms of pi?",
+  "pi*81*14/3",
+  10
+ ],
+ [
+  "What is the exact total surface area of a closed cylinder with radius 7 and height 15, in terms of pi?",
+  "2*pi*7*22",
+  10
+ ],
+ [
+  "What is the exact volume of a sphere of radius 6, in terms of pi?",
+  "4/3*pi*216",
+  10
+ ],
+ [
+  "What is the exact area of a sector of radius 12 and angle 75 degrees, in terms of pi?",
+  "75/360*pi*144",
+  10
+ ],
+ [
+  "How many litres of water does a cuboid tank 2.4 m by 1.5 m by 1.1 m hold?",
+  "24/10*15/10*11/10*1000",
+  10
+ ],
+ [
+  "What is the exact value of sin 60° × cos 30° + tan 45°?",
+  "sqrt(3)/2*sqrt(3)/2+1",
+  10
+ ],
+ [
+  "If sin A = 20/29 and A is acute, what is tan A?",
+  "20/21",
+  10
+ ],
+ [
+  "From 40 m away, a tower's top has an elevation of 60°. What is its exact height?",
+  "40*sqrt(3)",
+  10
+ ],
+ [
+  "If tan A = 9/40 and A is acute, what is cos A?",
+  "40/41",
+  10
+ ],
+ [
+  "Two dice are rolled. What is the probability that the total is 9?",
+  "4/36",
+  10
+ ],
+ [
+  "Two dice are rolled. What is the probability that the total is at least 10?",
+  "6/36",
+  10
+ ],
+ [
+  "Three coins are tossed. What is the probability of at least one head?",
+  "7/8",
+  10
+ ],
+ [
+  "One card is drawn from 52. What is the probability that it is a king or a heart?",
+  "16/52",
+  10
+ ],
+ [
+  "A bag has 5 red, 7 blue and 8 green balls. What is the probability of not drawing blue?",
+  "13/20",
+  10
+ ],
+ [
+  "What is the mean of 23, 47, 38, 91, 56, 72 and 44?",
+  "(23+47+38+91+56+72+44)/7",
+  10
+ ],
+ [
+  "The mean of 9 numbers is 34. One number, 58, is removed. What is the new mean?",
+  "(9*34-58)/8",
+  10
+ ],
+ [
+  "What is the median of 14, 9, 27, 31, 18, 22, 5 and 40?",
+  "20",
+  10
+ ],
+ [
+  "Calculate 1003 × 997.",
+  "1003*997",
+  10
+ ],
+ [
+  "What is the value of x^2 + 1/x^2 if x + 1/x = 7?",
+  "47",
+  10
+ ],
+ [
+  "What is the slope of y = x^3 - 4x at x = 2?",
+  "3*2^2-4",
+  11
+ ],
+ [
+  "What is the derivative of x^2 sin(x) at x = pi?",
+  "-pi^2",
+  11
+ ],
+ [
+  "What is the definite integral of x^2 + 2x from 1 to 4?",
+  "36",
+  12
+ ],
+ [
+  "What is the definite integral of x e^x from 0 to 1?",
+  "1",
+  12
+ ],
+ [
+  "What is the area between y = x^2 and y = x + 2?",
+  "9/2",
+  12
+ ],
+ [
+  "What is the limit of (x^3 - 27)/(x - 3) as x approaches 3?",
+  "27",
+  11
+ ],
+ [
+  "What is the limit of (1 - cos x)/x^2 as x approaches 0?",
+  "1/2",
+  11
+ ],
+ [
+  "What is the determinant of the matrix with rows (2, -1, 3), (0, 4, 5), (7, 1, -2)?",
+  "-145",
+  12
+ ],
+ [
+  "In how many ways can 4 people be chosen from 13?",
+  "715",
+  11
+ ],
+ [
+  "What is the coefficient of x^4 in (2x + 3)^7?",
+  "15120",
+  11
+ ],
+ [
+  "What is the sum of the first 9 terms of the GP 5, 15, 45, ...?",
+  "5*(3^9-1)/2",
+  11
+ ],
+ [
+  "What is the modulus of (7 + 24i)?",
+  "25",
+  11
+ ],
+ [
+  "What is the maximum value of 17x - 2x^2 - 11?",
+  "201/8",
+  12
+ ],
+ [
+  "What is the shortest distance from (5, -3) to the line 5x - 12y + 4 = 0?",
+  "5",
+  11
+ ],
+ [
+  "What is the angle in degrees between the vectors (1, 1, 0) and (0, 1, 1)?",
+  "60",
+  12
+ ]
 ]

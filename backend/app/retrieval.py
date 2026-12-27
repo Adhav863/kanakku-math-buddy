@@ -3,6 +3,9 @@
 Two searches run and their rankings are merged:
   - vector search finds the same MEANING ("bigger by a fifth" ~ "20% increase")
   - BM25 finds the same WORDS ("discriminant" -> the discriminant section)
+
+Both first drop chunks from classes above the learner's. Lower classes stay,
+because a Class 10 question often needs a Class 7 idea.
 """
 import json
 import math
@@ -68,20 +71,35 @@ class Index:
         self.chunks = chunks
         self.vectors = normalize(vectors)
         self.embed_model = embed_model
-        self.bm25 = BM25([f"{c.title} {c.text}" for c in chunks])
+        self.bm25 = BM25([f"{c.source} {c.text}" for c in chunks])
+        self.first_class = np.array([c.first_class for c in chunks])
 
-    def rank_vector(self, query_vector: np.ndarray, n: int = 20) -> list[int]:
+    def _rank(self, scores: np.ndarray, class_level: int | None, n: int) -> list[int]:
+        if class_level is not None:
+            # Filter BEFORE taking the top n. Filtering after could leave nothing.
+            scores = np.where(self.first_class <= class_level, scores, -np.inf)
+        order = np.argsort(-scores, kind="stable")[:n]
+        return [int(i) for i in order if scores[i] != -np.inf]
+
+    def rank_vector(self, query_vector: np.ndarray, class_level: int | None = None, n: int = 20) -> list[int]:
         # For unit-length vectors, cosine similarity is just the dot product.
-        sims = self.vectors @ normalize(query_vector)
-        return [int(i) for i in np.argsort(-sims)[:n]]
+        return self._rank(self.vectors @ normalize(query_vector), class_level, n)
 
-    def rank_keyword(self, query: str, n: int = 20) -> list[int]:
-        s = self.bm25.scores(query)
-        return [int(i) for i in np.argsort(-s, kind="stable")[:n] if s[i] > 0]
+    def rank_keyword(self, query: str, class_level: int | None = None, n: int = 20) -> list[int]:
+        scores = self.bm25.scores(query)
+        return self._rank(np.where(scores > 0, scores, -np.inf), class_level, n)
 
-    def search(self, query: str, query_vector: np.ndarray, top_k: int) -> list[Chunk]:
-        merged = rrf([self.rank_vector(query_vector), self.rank_keyword(query)])
+    def search(self, query: str, query_vector: np.ndarray | None, top_k: int, class_level: int | None = None) -> list[Chunk]:
+        rankings = [self.rank_keyword(query, class_level)]
+        if query_vector is not None:  # None when embeddings are out of quota
+            rankings.insert(0, self.rank_vector(query_vector, class_level))
+        merged = rrf(rankings)
         return [self.chunks[i] for i in merged[:top_k]]
+
+    def topics(self, class_level: int | None = None) -> list[str]:
+        """Topics a learner in this class would practise."""
+        return sorted({c.topic for c in self.chunks if c.topic != "Other" and
+                       (class_level is None or c.first_class <= class_level <= c.last_class)})
 
     def save(self, folder: Path) -> None:
         folder.mkdir(parents=True, exist_ok=True)
@@ -92,11 +110,16 @@ class Index:
 
     @classmethod
     def load(cls, folder: Path, embed_model: str, dims: int) -> "Index":
+        rebuild = "Run: python -m app.ingest"
         if not (folder / "chunks.json").exists():
-            raise RuntimeError("No search index yet. Run: python -m app.ingest")
+            raise RuntimeError(f"No search index yet. {rebuild}")
         meta = json.loads((folder / "chunks.json").read_text(encoding="utf-8"))
         vectors = np.load(folder / "vectors.npy")
+        try:
+            chunks = [Chunk(**c) for c in meta["chunks"]]
+        except TypeError:
+            raise RuntimeError(f"The search index is from an older version. {rebuild}") from None
         # Vectors from different models can't be compared, so refuse a mismatch.
-        if meta["embed_model"] != embed_model or vectors.shape[1] != dims:
-            raise RuntimeError("Embedding settings changed. Run: python -m app.ingest")
-        return cls([Chunk(**c) for c in meta["chunks"]], vectors, embed_model)
+        if meta["embed_model"] != embed_model or vectors.shape != (len(chunks), dims):
+            raise RuntimeError(f"Embedding settings changed. {rebuild}")
+        return cls(chunks, vectors, embed_model)

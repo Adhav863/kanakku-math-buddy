@@ -1,7 +1,7 @@
-"""The only file that talks to Gemini.
+"""The only file that talks to Gemini. backup.py does the same job with Groq.
 
-Keeping it separate means tests can swap in a fake, and changing AI provider
-later touches this file and the message types in agent.py.
+Keeping them separate means the agent doesn't care which AI is answering, and
+tests can swap in a fake.
 """
 import time
 
@@ -13,21 +13,22 @@ RETRY_CODES = {429, 500, 503}  # rate limited, or a temporary server problem
 
 
 class GeminiLLM:
-    def __init__(self, api_key: str, chat_model: str, embed_model: str, dims: int):
+    def __init__(self, api_key: str, chat_model: str, embed_model: str, dims: int, attempts: int = 4):
         if not api_key:
             raise RuntimeError("GEMINI_API_KEY is missing. Add it to backend/.env")
         self.client = genai.Client(api_key=api_key)
         self.chat_model = chat_model
         self.embed_model = embed_model
         self.dims = dims
+        self.attempts = attempts
 
-    def _retry(self, call, attempts: int = 4):
+    def _retry(self, call):
         """Exponential backoff: wait 2s, 4s, 8s between attempts."""
-        for i in range(attempts):
+        for i in range(self.attempts):
             try:
                 return call()
             except errors.APIError as e:
-                if e.code not in RETRY_CODES or i == attempts - 1:
+                if e.code not in RETRY_CODES or i == self.attempts - 1:
                     raise
                 time.sleep(2 ** (i + 1))
 

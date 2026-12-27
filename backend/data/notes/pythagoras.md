@@ -1,4 +1,5 @@
 # Pythagoras Theorem
+Classes: 7-10
 
 ## The theorem
 

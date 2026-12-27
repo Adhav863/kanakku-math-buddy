@@ -1,4 +1,5 @@
 # Algebraic Identities
+Classes: 8-10
 
 ## Square identities
 
