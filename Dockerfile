@@ -12,7 +12,7 @@ COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY --from=web /web/dist /srv/frontend/dist
-# The index is built at start-up, because that is when the API key is available.
+# The notes live in the database. An empty database is filled at the first start.
 # The site runs on https in production, so only send the login cookie over https.
 ENV SECURE_COOKIES=true
-CMD ["sh", "-c", "([ -f storage/chunks.json ] || python -m app.ingest) && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips=*"]
+CMD ["sh", "-c", "python -m app.ingest --if-empty && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips=*"]

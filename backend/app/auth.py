@@ -29,7 +29,7 @@ router = APIRouter(prefix="/api/auth")
 
 @lru_cache
 def get_db() -> Database:
-    return Database(settings.database_url)
+    return Database(settings.database_url, settings.embed_dims)
 
 
 class RateLimiter:

@@ -12,14 +12,15 @@ import re
 import time
 from pathlib import Path
 
-import numpy as np
 from google.genai import types
 
 from app import maths
 from app.agent import run_agent
 from app.chunking import load_chunks
 from app.config import settings
+from app.db import Database
 from app.llm import GeminiLLM
+from app.main import get_index
 from app.retrieval import Index, rrf
 from app.tools import Toolbox
 
@@ -44,9 +45,9 @@ def retrieval(keyword_only: bool) -> None:
     questions = json.loads((HERE / "retrieval_set.json").read_text(encoding="utf-8"))
     if keyword_only:
         chunks = load_chunks(settings.notes_dir, settings.pdf_dir)
-        index = Index(chunks, np.zeros((len(chunks), 1)), "none")
+        index = Index(chunks)
     else:
-        index = Index.load(settings.storage_dir, settings.embed_model, settings.embed_dims)
+        index = get_index(Database(settings.database_url, settings.embed_dims))
         llm = get_llm()
         vectors = [llm.embed_query(q) for q, _, _ in questions]
     ids = {c.source: c.id for c in index.chunks}
@@ -92,7 +93,7 @@ def maths_eval(limit: int, pause: float) -> None:
     """The same questions to the bare LLM and to the full agent."""
     questions = json.loads((HERE / "maths_set.json").read_text(encoding="utf-8"))[:limit]
     llm = get_llm()
-    index = Index.load(settings.storage_dir, settings.embed_model, settings.embed_dims)
+    index = get_index(Database(settings.database_url, settings.embed_dims))
     rows = []
     for i, (q, expected, class_level) in enumerate(questions, 1):
         prompt = q + ASK

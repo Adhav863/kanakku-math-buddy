@@ -67,9 +67,22 @@ def get_llm(key: str | None = Depends(own_key)):
     return FallbackLLM(gemini, groq) if groq else gemini
 
 
-@lru_cache
-def get_index() -> Index:
-    return Index.load(settings.storage_dir, settings.embed_model, settings.embed_dims)
+_index: tuple | None = None  # (when it was built, the index)
+
+
+def get_index(db=Depends(get_db)) -> Index:
+    """The notes are kept in memory, and read again only when ingest has changed them."""
+    global _index
+    info = db.index_info()
+    if not info:
+        raise RuntimeError("The notes aren't in the database yet. Run: python -m app.ingest")
+    # Vectors from different models can't be compared, so refuse a mismatch.
+    if (info["embed_model"], info["dims"]) != (settings.embed_model, settings.embed_dims):
+        raise RuntimeError("Embedding settings changed. Run: python -m app.ingest")
+    current = _index
+    if current is None or current[0] != info["built_at"]:
+        _index = current = (info["built_at"], db.load_index())
+    return current[1]
 
 
 @app.exception_handler(RuntimeError)
@@ -193,7 +206,7 @@ def topics():
 @app.get("/api/health")
 def health():
     return {"ok": True, "key_set": bool(settings.gemini_api_key), "backup_set": bool(settings.groq_api_key),
-            "database_set": bool(settings.database_url), "index_built": (settings.storage_dir / "chunks.json").exists()}
+            "database_set": bool(settings.database_url)}
 
 
 # In production FastAPI also serves the built React app, so one server is enough.

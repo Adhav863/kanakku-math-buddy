@@ -40,11 +40,11 @@ Someone types: *For x² − 5x + 6 = 0 I got 2 and 4.*
 **Read:** `chunking.py`, `ingest.py`
 
 - **Embedding:** a list of numbers (768 here) that represents meaning. Similar meanings give vectors pointing in similar directions.
-- **Cosine similarity:** how closely two vectors point the same way. 1 means the same direction. For unit-length vectors it is just the dot product.
+- **Cosine similarity:** how closely two vectors point the same way. 1 means the same direction. pgvector's `<=>` gives the cosine *distance*, which is 1 minus this, so smaller is better.
 - **Chunking:** cutting documents into pieces. Too big, and the useful line is buried. Too small, and it loses its context.
 - **Overlap:** neighbouring PDF chunks share 40 words, so a sentence cut at one edge is whole in the other.
 
-**Try it:** in a Python shell, embed "20% increase", "bigger by a fifth" and "area of a circle". Compare the dot products after `normalize`.
+**Try it:** in a Python shell, embed "20% increase", "bigger by a fifth" and "area of a circle". Divide each vector by its length, then compare the dot products.
 
 - **Metadata:** facts stored with a chunk, here its topic and classes. Search can filter on them.
 
@@ -52,9 +52,11 @@ Someone types: *For x² − 5x + 6 = 0 I got 2 and 4.*
 
 ## Day 3: Retrieval, the heart of RAG
 
-**Read:** `retrieval.py`, slowly. This is the most asked-about file.
+**Read:** `vector_store.py`, then `retrieval.py`, slowly. These are the most asked-about files.
 
 - **RAG:** Retrieval-Augmented Generation. Find relevant text, give it to the LLM, and have it answer from that text.
+- **pgvector:** a PostgreSQL extension that stores vectors and finds the closest ones with `ORDER BY embedding <=> question`.
+- **Exact or approximate:** we compare every note, which is exact and takes about 2 ms for 134 notes. An HNSW index is much faster for millions, but can miss the best match.
 - **BM25:** keyword scoring. Rare words count more, repeats count less and less, and long chunks get no unfair advantage.
 - **Hybrid search:** both searches together, since they fail on different questions.
 - **Pre-filtering:** chunks above the chosen class are dropped *before* ranking. If you ranked first and filtered after, all the top results might be thrown away.
@@ -145,8 +147,11 @@ RAG adds knowledge you can update by changing a file, and it can cite sources. F
 **Why not put all the notes in the prompt?**
 With 134 small chunks, you almost could. It stops working with several textbooks: every message costs more, takes longer, and the useful part is harder to find. Say this openly, because it shows judgement.
 
-**Why no vector database?**
-NumPy compares a few thousand vectors almost instantly. PostgreSQL is already here, so at larger scale I'd use pgvector, which adds an approximate index such as HNSW: much faster, with a small chance of missing the best match.
+**Which vector database did you use, and why?**
+PostgreSQL with pgvector. I started with NumPy files because the data was small. Before deploying I moved, because many hosts wipe local files and I already used PostgreSQL. I checked that both gave the same rankings. A dedicated one such as Pinecone or Qdrant makes sense at a much larger scale.
+
+**Why no HNSW index?**
+With 134 notes, comparing them all is exact and fast. HNSW is approximate, and filters such as class can make it return too few results. I'd add it when searches became slow, and measure what it misses.
 
 **Why no LangChain?**
 The loop is about 30 lines. Writing it myself meant I could see and debug every step.
@@ -179,7 +184,7 @@ It stays in their browser tab and comes with each request. The server uses it on
 Three daily limits: per guest, per IP and for all guests. Someone can clear cookies to get past the first, and may change IP to get past the second. The total is the one that protects my quota.
 
 **How would you scale it?**
-Move the vectors into pgvector, use Redis for rate limits, stream the replies, and cache embeddings for repeated questions.
+Add an HNSW index once there are many notes, use Redis for rate limits, stream the replies, and cache embeddings for repeated questions.
 
 **What did you find hard?**
 Answer from your own week. Keep a note of what confused you each day.
@@ -193,10 +198,10 @@ Say yes. Then explain the design, what you changed and what you measured. Many t
 
 Fill in the blanks with your own results. Delete any line you can't explain.
 
-**Kanakku: Agentic RAG Maths Tutor** | Python, FastAPI, Gemini, PostgreSQL, SymPy, React, TypeScript
+**Kanakku: Agentic RAG Maths Tutor** | Python, FastAPI, Gemini, PostgreSQL, pgvector, SymPy, React, TypeScript
 
 - Built an LLM agent with 9 tools that retrieves maths notes, solves algebra and calculus exactly, and adapts practice to each user's weak topics
-- Implemented hybrid retrieval (embeddings + BM25 with rank fusion) with class-level filtering, reaching __% hit@4 against an 87% keyword baseline on 77 test questions
+- Implemented hybrid retrieval (pgvector embeddings + BM25 with rank fusion) with class-level filtering, reaching __% hit@4 against an 87% keyword baseline on 77 test questions
 - Used SymPy for calculation in place of the LLM, moving accuracy from __% to __% on a 65-problem benchmark
 - Added guest access that upgrades to an account without losing chats, and automatic fallback to a second AI provider when quota runs out
 - Built login with Argon2 and server-side sessions, per-user chat history in PostgreSQL, and time-limited maths in separate processes

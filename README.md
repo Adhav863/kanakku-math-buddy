@@ -4,7 +4,7 @@ An agentic RAG tutor for Class 1 to 12 maths. It gives one hint at a time, check
 
 It is built for parents, teachers and adults learning again (18+), because the Gemini API's terms don't allow apps for under-18s. Anyone can try it as a guest, without an account.
 
-**Python · FastAPI · Gemini · hybrid RAG (embeddings + BM25) · SymPy · PostgreSQL (Neon) · React · TypeScript**
+**Python · FastAPI · Gemini · hybrid RAG (embeddings + BM25) · SymPy · PostgreSQL + pgvector (Neon) · React · TypeScript**
 
 ```
 React  ──►  FastAPI  ──►  Agent loop  ◄──►  Gemini (backup: Groq)
@@ -24,6 +24,7 @@ React  ──►  FastAPI  ──►  Agent loop  ◄──►  Gemini (backup: 
 | LLMs make calculation mistakes | SymPy does the arithmetic, algebra, calculus and matrices. The LLM explains |
 | LLMs state wrong facts confidently | Explanations come from retrieved notes and cite them as [1], [2] |
 | Keyword search misses paraphrases | Embeddings search by meaning, and BM25 catches exact terms |
+| Many hosts wipe local files | Notes and vectors live in PostgreSQL with pgvector, next to users and chats |
 | Class 12 notes confuse a Class 5 question | Every chunk is tagged with its classes and filtered before ranking |
 | A hard integral can freeze a server | Maths runs in a separate process that is stopped after 10 seconds |
 | Sign-up forms put people off | Guests can start at once. Their chats last 24 hours, and move to their account if they sign up or log in |
@@ -47,7 +48,7 @@ Put `GEMINI_API_KEY` and `DATABASE_URL` in `backend/.env`. In Neon, the address 
 
 ```bash
 pytest                           # needs no key
-python -m app.ingest             # builds the search index
+python -m app.ingest             # puts the notes and their vectors in the database
 uvicorn app.main:app --reload    # API docs at http://localhost:8000/docs
 ```
 
@@ -66,7 +67,7 @@ npm run dev                      # http://localhost:5173
 - **Notes:** add a `.md` file to `backend/data/notes/`. Start it with `# Topic` and `Classes: 8-10`, then use a `## Heading` for each idea.
 - **PDFs:** put them in `backend/data/pdfs/`. Name one `class10-anything.pdf` to mark its class. Scanned PDFs need OCR first.
 
-Then run `python -m app.ingest` and restart the server.
+Then run `python -m app.ingest`. Only new or changed notes are embedded, and a running server picks them up by itself.
 
 ## Results
 
@@ -101,11 +102,12 @@ $env:TEST_DATABASE_URL = "your Neon connection string"; pytest
 |---|---|
 | `backend/app/main.py` | Chat routes, rate limit, serving the built site |
 | `backend/app/auth.py` | Guests, sign up, log in, sessions |
-| `backend/app/db.py` | Tables and every SQL query |
+| `backend/app/db.py` | Tables and SQL for users, chats and progress |
+| `backend/app/vector_store.py` | Notes and vectors in pgvector |
 | `backend/app/agent.py` | The agent loop and the system prompt |
 | `backend/app/tools.py` | Tool declarations and handlers |
-| `backend/app/chunking.py`, `ingest.py` | Documents → chunks → embeddings → index |
-| `backend/app/retrieval.py` | Class filter, vector search, BM25, rank fusion |
+| `backend/app/chunking.py`, `ingest.py` | Documents → chunks → embeddings → database |
+| `backend/app/retrieval.py` | BM25, rank fusion, joining both searches |
 | `backend/app/maths.py`, `worker.py` | Safe parser, SymPy, time limit |
 | `backend/app/llm.py` | The only file that calls Gemini |
 | `backend/app/backup.py` | Groq, and switching to it |
@@ -115,6 +117,8 @@ $env:TEST_DATABASE_URL = "your Neon connection string"; pytest
 ## Deploy
 
 The `Dockerfile` builds everything into one container. On any Docker host, set `GEMINI_API_KEY` and `DATABASE_URL` as secrets. The site must run on https, because the login cookie is only sent over https there.
+
+An empty database is filled at the first start, which uses some Gemini quota. If you added PDFs, run ingest from your own computer against the live database instead, because PDFs aren't in the repository.
 
 ## Limits you can change
 

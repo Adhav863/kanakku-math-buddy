@@ -7,6 +7,7 @@ create, and delete them afterwards.
 import json
 import os
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 import httpx
@@ -15,10 +16,10 @@ import pytest
 from fastapi.testclient import TestClient
 from google.genai import errors, types
 
-from app import auth, ingest, main, maths
+from app import auth, ingest, main, maths, vector_store
 from app.agent import run_agent
 from app.backup import AIUnavailable, FallbackLLM, GroqLLM
-from app.chunking import chunk_words, load_chunks, parse_note, topics_by_class
+from app.chunking import Chunk, chunk_words, load_chunks, parse_note, topics_by_class
 from app.config import settings
 from app.db import Database
 from app.retrieval import Index, rrf, tokenize
@@ -60,10 +61,24 @@ class FakeDB:
         return []
 
 
+def numpy_nearest(chunks, vectors):
+    """Vector search the plain way: compare with everything, then sort. pgvector must agree with it."""
+    first = np.array([c.first_class for c in chunks])
+    unit = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
+
+    def nearest(query_vector, class_level, n):
+        scores = unit @ (query_vector / np.linalg.norm(query_vector))
+        if class_level is not None:
+            scores = np.where(first <= class_level, scores, -np.inf)
+        return [int(i) for i in np.argsort(-scores, kind="stable")[:n] if scores[i] != -np.inf]
+
+    return nearest
+
+
 @pytest.fixture(scope="session")
 def index():
     chunks = load_chunks(settings.notes_dir, settings.pdf_dir)
-    return Index(chunks, FakeLLM().embed_documents([(c.source, c.text) for c in chunks]), "fake")
+    return Index(chunks, numpy_nearest(chunks, FakeLLM().embed_documents([(c.source, c.text) for c in chunks])))
 
 
 # --- maths engine ---
@@ -154,16 +169,6 @@ def test_class_filter(index):
     assert "Integrals" in index.topics(12) and "Integrals" not in index.topics(5)
 
 
-def test_index_save_and_load(index, tmp_path):
-    index.save(tmp_path)
-    assert len(Index.load(tmp_path, "fake", 64).chunks) == len(index.chunks)
-    with pytest.raises(RuntimeError, match="ingest"):
-        Index.load(tmp_path, "another-model", 64)
-    (tmp_path / "chunks.json").write_text('{"embed_model": "fake", "chunks": [{"id": 0, "title": "old"}]}')
-    with pytest.raises(RuntimeError, match="older version"):
-        Index.load(tmp_path, "fake", 64)
-
-
 def quota_error(quota="PerMinute", delay="41s"):
     return errors.APIError(429, {"error": {"message": "slow down", "details": [
         {"violations": [{"quotaId": quota}]}, {"retryDelay": delay}]}})
@@ -188,31 +193,6 @@ def test_ingest_waits_and_carries_on():
     assert waits == [43] and vectors[:, 0].tolist() == list(range(134))   # nothing lost or repeated
     with pytest.raises(errors.APIError):
         ingest.embed_all(SlowDown(quota_error("PerDay")), items, waits.append)
-
-
-def test_ingest_only_embeds_what_changed(tmp_path, monkeypatch):
-    sent = []
-
-    class Counting(FakeLLM):
-        def __init__(self, *args, **kwargs):
-            super().__init__()
-
-        def embed_documents(self, items):
-            sent.extend(items)
-            return super().embed_documents(items)
-
-    monkeypatch.setattr(ingest, "GeminiLLM", Counting)
-    monkeypatch.setattr(settings, "storage_dir", tmp_path / "storage")
-    monkeypatch.setattr(settings, "notes_dir", tmp_path)
-    monkeypatch.setattr(settings, "pdf_dir", tmp_path)
-    monkeypatch.setattr(settings, "embed_dims", 64)
-    note = tmp_path / "n.md"
-    note.write_text("# T\nClasses: 1-2\n\n## A\n\napple\n\n## B\n\nball\n", encoding="utf-8")
-    ingest.main()
-    note.write_text(note.read_text().replace("ball", "bat"), encoding="utf-8")
-    ingest.main()
-    assert sent == [("T: A", "apple"), ("T: B", "ball"), ("T: B", "bat")]
-    assert [c.text for c in Index.load(settings.storage_dir, settings.embed_model, 64).chunks] == ["apple", "bat"]
 
 
 # --- agent ---
@@ -411,6 +391,104 @@ def test_delete_account_removes_everything(api, database):
     assert client.post("/api/auth/delete-account", json={"password": "wrong"}).status_code == 403
     assert client.post("/api/auth/delete-account", json={"password": "long enough"}).status_code == 204
     assert database.find_user(api.emails[0]) is None and database.conversations(user) == []
+
+
+@pytest.fixture
+def conn(database):
+    """A connection whose changes are always undone, so your real notes are never touched."""
+    with database.pool.connection() as db, db.transaction(force_rollback=True):
+        yield db
+
+
+def test_pgvector_matches_numpy(conn):
+    chunks = load_chunks(settings.notes_dir, settings.pdf_dir)
+    rng = np.random.default_rng(1)
+    vectors = rng.normal(size=(len(chunks), 768)).astype(np.float32)
+    vector_store.replace_all(conn, chunks, vectors, "fake")
+    assert vector_store.load_chunks(conn) == chunks
+    saved = vector_store.load_vectors(conn)
+    assert np.array_equal(np.array([saved[c.source, c.text] for c in chunks]), vectors)  # nothing lost
+    expected = numpy_nearest(chunks, vectors)
+    for level in (None, 1, 5, 12):
+        q = rng.normal(size=768).astype(np.float32)
+        assert vector_store.nearest(conn, q, level, 20) == expected(q, level, 20)
+
+
+def test_index_can_change_size(conn):
+    chunk = [Chunk(0, "T", "T: A", "apple", 1, 2)]
+    vector_store.replace_all(conn, chunk, np.ones((1, 768)), "a")
+    vector_store.replace_all(conn, chunk, np.ones((1, 64)), "b")
+    info = vector_store.info(conn)
+    assert (info["embed_model"], info["dims"]) == ("b", 64)
+    assert vector_store.nearest(conn, np.ones(64), None, 5) == [0]
+
+
+class OneConnection:
+    """Looks like a Database, but does everything on the test's own connection."""
+
+    def __init__(self, conn):
+        self.conn, self.pool = conn, self
+
+    @contextmanager
+    def connection(self):
+        yield self.conn
+
+    def index_info(self):
+        return vector_store.info(self.conn)
+
+
+def test_ingest_only_embeds_what_changed(conn, tmp_path, monkeypatch):
+    sent = []
+
+    class Counting:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def embed_documents(self, items):
+            sent.extend(text for _, text in items)
+            return np.array([[len(sent) + i] * 768 for i in range(len(items))], dtype=np.float32)
+
+    monkeypatch.setattr(ingest, "GeminiLLM", Counting)
+    for name in ("storage_dir", "notes_dir", "pdf_dir"):
+        monkeypatch.setattr(settings, name, tmp_path)
+    conn.execute("DELETE FROM index_info")
+    note = tmp_path / "n.md"
+    note.write_text("# T\nClasses: 1-2\n\n## A\n\napple\n\n## B\n\nball\n", encoding="utf-8")
+    # The old index files already hold "apple", so only "ball" should be sent.
+    (tmp_path / "chunks.json").write_text(json.dumps(
+        {"embed_model": settings.embed_model, "chunks": [{"source": "T: A", "text": "apple"}]}), encoding="utf-8")
+    np.save(tmp_path / "vectors.npy", np.ones((1, 768), dtype=np.float32))
+    db = OneConnection(conn)
+    ingest.main(db)
+    note.write_text(note.read_text(encoding="utf-8").replace("ball", "bat"), encoding="utf-8")
+    ingest.main(db)
+    ingest.main(db, only_if_empty=True)
+    assert sent == ["ball", "bat"]
+    assert [c.text for c in vector_store.load_chunks(conn)] == ["apple", "bat"]
+
+
+def test_index_reloads_only_after_ingest(monkeypatch):
+    class Store:
+        built, loads, model = 1, 0, settings.embed_model
+
+        def index_info(self):
+            return self.built and {"embed_model": self.model, "dims": settings.embed_dims, "built_at": self.built}
+
+        def load_index(self):
+            self.loads += 1
+            return f"index {self.built}"
+
+    store = Store()
+    monkeypatch.setattr(main, "_index", None)
+    assert [main.get_index(store), main.get_index(store)] == ["index 1"] * 2 and store.loads == 1
+    store.built = 2
+    assert main.get_index(store) == "index 2"
+    monkeypatch.setattr(settings, "embed_model", "another")
+    with pytest.raises(RuntimeError, match="settings changed"):
+        main.get_index(store)
+    store.built = None
+    with pytest.raises(RuntimeError, match="ingest"):
+        main.get_index(store)
 
 
 def guest_client():

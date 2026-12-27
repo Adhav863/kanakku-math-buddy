@@ -17,6 +17,9 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
+from . import vector_store
+from .retrieval import Index
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -71,13 +74,14 @@ RECENT = 10  # mastery looks at the last 10 attempts, so old mistakes fade
 
 
 class Database:
-    def __init__(self, url: str):
+    def __init__(self, url: str, embed_dims: int = 768):
         if not url:
             raise RuntimeError("DATABASE_URL is missing. Add your Neon connection string to backend/.env")
         # prepare_threshold=None: Neon's pooled address doesn't keep prepared statements.
         options = {"row_factory": dict_row, "prepare_threshold": None, "connect_timeout": 15}
         with psycopg.connect(url, **options) as db:
             db.execute(SCHEMA)
+            vector_store.create_tables(db, embed_dims)
         # min_size=0 lets Neon sleep when nobody is using the site. The check
         # replaces connections that Neon closed while it slept.
         self.pool = ConnectionPool(url, min_size=0, max_size=5, max_idle=120, timeout=15, kwargs=options,
@@ -94,6 +98,19 @@ class Database:
     def _run(self, sql: str, *args) -> int:
         with self.pool.connection() as db:
             return db.execute(sql, args).rowcount
+
+    # --- notes (the SQL is in vector_store.py) ---
+    def index_info(self) -> dict | None:
+        with self.pool.connection() as db:
+            return vector_store.info(db)
+
+    def load_index(self) -> Index:
+        def nearest(query_vector, class_level, n):
+            with self.pool.connection() as db:
+                return vector_store.nearest(db, query_vector, class_level, n)
+
+        with self.pool.connection() as db:
+            return Index(vector_store.load_chunks(db), nearest)
 
     # --- users and sessions ---
     def create_user(self, email: str, password_hash: str) -> dict | None:

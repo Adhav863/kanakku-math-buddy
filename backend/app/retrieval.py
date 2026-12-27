@@ -1,18 +1,17 @@
 """Step 2 of RAG: find the chunks that best match a question.
 
 Two searches run and their rankings are merged:
-  - vector search finds the same MEANING ("bigger by a fifth" ~ "20% increase")
+  - vector search finds the same MEANING ("bigger by a fifth" ~ "20% increase").
+    PostgreSQL does this one, in vector_store.py
   - BM25 finds the same WORDS ("discriminant" -> the discriminant section)
 
 Both first drop chunks from classes above the learner's. Lower classes stay,
 because a Class 10 question often needs a Class 7 idea.
 """
-import json
 import math
 import re
 from collections import Counter
-from dataclasses import asdict
-from pathlib import Path
+from typing import Callable
 
 import numpy as np
 
@@ -52,10 +51,6 @@ class BM25:
         return out
 
 
-def normalize(v: np.ndarray) -> np.ndarray:
-    return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
-
-
 def rrf(rankings: list[list[int]], k: int = 60) -> list[int]:
     """Reciprocal Rank Fusion: each list gives a chunk 1/(k + rank) points.
     It uses ranks because BM25 and cosine scores are on different scales."""
@@ -66,28 +61,29 @@ def rrf(rankings: list[list[int]], k: int = 60) -> list[int]:
     return [idx for idx, _ in points.most_common()]
 
 
+# (question vector, class level, how many) -> note ids, closest first
+Nearest = Callable[[np.ndarray, int | None, int], list[int]]
+
+
 class Index:
-    def __init__(self, chunks: list[Chunk], vectors: np.ndarray, embed_model: str):
+    """The notes in memory for keyword search, plus a way to ask for the nearest vectors."""
+
+    def __init__(self, chunks: list[Chunk], nearest: Nearest | None = None):
+        # A note's id is also its position in the list, so rankings can be lists of ids.
+        assert [c.id for c in chunks] == list(range(len(chunks)))
         self.chunks = chunks
-        self.vectors = normalize(vectors)
-        self.embed_model = embed_model
+        self.nearest = nearest
         self.bm25 = BM25([f"{c.source} {c.text}" for c in chunks])
         self.first_class = np.array([c.first_class for c in chunks])
 
-    def _rank(self, scores: np.ndarray, class_level: int | None, n: int) -> list[int]:
-        if class_level is not None:
-            # Filter BEFORE taking the top n. Filtering after could leave nothing.
-            scores = np.where(self.first_class <= class_level, scores, -np.inf)
-        order = np.argsort(-scores, kind="stable")[:n]
-        return [int(i) for i in order if scores[i] != -np.inf]
-
     def rank_vector(self, query_vector: np.ndarray, class_level: int | None = None, n: int = 20) -> list[int]:
-        # For unit-length vectors, cosine similarity is just the dot product.
-        return self._rank(self.vectors @ normalize(query_vector), class_level, n)
+        return self.nearest(query_vector, class_level, n)
 
     def rank_keyword(self, query: str, class_level: int | None = None, n: int = 20) -> list[int]:
         scores = self.bm25.scores(query)
-        return self._rank(np.where(scores > 0, scores, -np.inf), class_level, n)
+        if class_level is not None:
+            scores = np.where(self.first_class <= class_level, scores, 0)
+        return [int(i) for i in np.argsort(-scores, kind="stable")[:n] if scores[i] > 0]
 
     def search(self, query: str, query_vector: np.ndarray | None, top_k: int, class_level: int | None = None) -> list[Chunk]:
         rankings = [self.rank_keyword(query, class_level)]
@@ -100,26 +96,3 @@ class Index:
         """Topics a learner in this class would practise."""
         return sorted({c.topic for c in self.chunks if c.topic != "Other" and
                        (class_level is None or c.first_class <= class_level <= c.last_class)})
-
-    def save(self, folder: Path) -> None:
-        folder.mkdir(parents=True, exist_ok=True)
-        np.save(folder / "vectors.npy", self.vectors)
-        (folder / "chunks.json").write_text(json.dumps(
-            {"embed_model": self.embed_model, "chunks": [asdict(c) for c in self.chunks]},
-            ensure_ascii=False, indent=1), encoding="utf-8")
-
-    @classmethod
-    def load(cls, folder: Path, embed_model: str, dims: int) -> "Index":
-        rebuild = "Run: python -m app.ingest"
-        if not (folder / "chunks.json").exists():
-            raise RuntimeError(f"No search index yet. {rebuild}")
-        meta = json.loads((folder / "chunks.json").read_text(encoding="utf-8"))
-        vectors = np.load(folder / "vectors.npy")
-        try:
-            chunks = [Chunk(**c) for c in meta["chunks"]]
-        except TypeError:
-            raise RuntimeError(f"The search index is from an older version. {rebuild}") from None
-        # Vectors from different models can't be compared, so refuse a mismatch.
-        if meta["embed_model"] != embed_model or vectors.shape != (len(chunks), dims):
-            raise RuntimeError(f"Embedding settings changed. {rebuild}")
-        return cls(chunks, vectors, embed_model)

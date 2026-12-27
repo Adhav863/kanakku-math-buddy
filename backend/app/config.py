@@ -37,7 +37,7 @@ class Settings(BaseSettings):
 
     notes_dir: Path = BACKEND / "data" / "notes"
     pdf_dir: Path = BACKEND / "data" / "pdfs"
-    storage_dir: Path = BACKEND / "storage"
+    storage_dir: Path = BACKEND / "storage"  # only the old index files, which ingest reuses once
     frontend_dist: Path = BACKEND.parent / "frontend" / "dist"
 
 
