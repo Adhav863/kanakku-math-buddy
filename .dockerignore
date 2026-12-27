@@ -1,10 +1,11 @@
-.env
-.venv/
-__pycache__/
-.pytest_cache/
-node_modules/
-dist/
+# ** means "in any folder". Without it, Docker only checks the top one,
+# and backend/.env would be copied into the image.
+**/.env
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+**/node_modules/
+**/dist/
+.git/
 backend/storage/
-backend/data/pdfs/*.pdf
 backend/evals/results*.json
-.DS_Store
