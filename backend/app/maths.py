@@ -113,7 +113,7 @@ def calculate(expression: str) -> dict:
     value = sp.simplify(parse(expression))
     out = {"result": pretty(value)}
     if value.is_number and not value.is_Integer:
-        out["decimal"] = str(sp.N(value, 6))
+        out["decimal"] = str(sp.N(value, 12))
     return out
 
 
@@ -164,7 +164,7 @@ def integrate(expression: str, variable: str, lower: str = "", upper: str = "") 
         raise MathError("This integral does not converge")
     result = sp.simplify(result)
     if lower:
-        return {"value": pretty(result), "decimal": str(sp.N(result, 6))}
+        return {"value": pretty(result), "decimal": str(sp.N(result, 12))}
     return {"antiderivative": pretty(result) + " + C"}
 
 

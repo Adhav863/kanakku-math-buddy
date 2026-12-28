@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     session_days: int = 30
 
     top_k: int = 4              # chunks given to the LLM per search
-    max_agent_steps: int = 5    # stops the agent looping forever
+    max_agent_steps: int = 8   # stops the agent looping forever
     history_messages: int = 10  # how much of the chat the LLM sees
     chats_per_minute: int = 20  # per user
     logins_per_minute: int = 10 # per IP address

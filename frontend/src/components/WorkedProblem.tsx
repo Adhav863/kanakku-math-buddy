@@ -22,7 +22,7 @@ export default function WorkedProblem() {
   return (
     <figure className="worked" id="try">
       <svg viewBox="0 0 420 450" role="img" aria-label="Graph of y = x² − 5x + 6, a U-shaped curve that crosses the x-axis at 2 and 3">
-        <path className="axis" d={`M-500 ${sy(0)}H920M${sx(0)} -50V500`} />
+        <path className="axis" d={`M-500 ${sy(0)}H920M${sx(0)} 0V450`} />bv
         {[1, 2, 3, 4, 5].map((n) => (
           <text key={n} x={sx(n)} y={sy(0) + 40} textAnchor="middle" className={last && (n === 2 || n === 3) ? "found" : ""}>{n}</text>
         ))}

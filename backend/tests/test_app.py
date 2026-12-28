@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from google.genai import errors, types
 
 from app import auth, ingest, main, maths, vector_store
-from app.agent import run_agent
+from app.agent import LAST_STEP, run_agent
 from app.backup import AIUnavailable, FallbackLLM, GroqLLM
 from app.chunking import Chunk, chunk_words, load_chunks, parse_note, topics_by_class
 from app.config import settings
@@ -218,6 +218,20 @@ def test_agent_gets_errors_back_and_stops(index):
     r = run_agent(llm, Toolbox(index, llm, FakeDB(), "u", 4), [], "hi", 3)
     assert all("error" in s["result"] for s in r.steps) and r.text == "done"
     assert [allow for _, allow in llm.seen] == [True, True, False]
+
+
+def test_agent_is_told_to_answer_on_the_last_step(index):
+    prompts = []
+
+    class Recorder(FakeLLM):
+        def generate(self, contents, system, tools=None, allow_tools=True):
+            prompts.append(system)
+            return super().generate(contents, system, tools, allow_tools)
+
+    llm = Recorder(("calculate", {"expression": "2+3"}), ("calculate", {"expression": "5*2"}), "It is 10.")
+    r = run_agent(llm, Toolbox(index, llm, FakeDB(), "u", 4), [], "hi", 3)
+    assert r.text == "It is 10."
+    assert [p.endswith(LAST_STEP) for p in prompts] == [False, False, True]
 
 
 def test_every_declared_tool_has_a_handler(index):

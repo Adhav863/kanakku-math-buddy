@@ -84,7 +84,19 @@ Retrieval: 77 questions written the way people ask them, each with one correct s
 
 The app first used hybrid search. Vector search alone did better, so the app now uses that and keeps keywords as the backup. Rank fusion gives both searches an equal say, so weaker keyword matches push some right answers down. The notes and questions have the same author and the set is small, so expect lower scores on real questions.
 
-Maths: 65 problems, the bare LLM against the agent with tools: *run it*.
+Maths: 65 problems, the bare LLM against the agent with tools.
+
+| First run | Correct |
+|---|---|
+| Bare LLM | 63/65 (97%) |
+| Agent with tools | 61/65 (94%) |
+
+The agent lost, so I read every miss. All four came from two bugs, not from wrong reasoning:
+
+- **Step limit (3 misses):** the agent was still calling tools on its last step, so it never answered. It now has 8 steps instead of 5, and is told to answer on the last one.
+- **Rounding (1 miss):** the calculator tool cut decimals to 6 digits, so 23304.672 became 23304.7. It now keeps 12.
+
+Both are fixed. A full re-run is pending, so there is no new score yet. Both misses by the bare LLM were wrong arithmetic, which is what the tools are there to prevent.
 
 ```bash
 cd backend
