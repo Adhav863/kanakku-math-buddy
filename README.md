@@ -86,17 +86,19 @@ The app first used hybrid search. Vector search alone did better, so the app now
 
 Maths: 65 problems, the bare LLM against the agent with tools.
 
-| First run | Correct |
-|---|---|
-| Bare LLM | 63/65 (97%) |
-| Agent with tools | 61/65 (94%) |
+| | First run | After two fixes |
+|---|---|---|
+| Bare LLM | 63/65 (97%) | 64/65 (98%) |
+| Agent with tools | 61/65 (94%) | 64/65 (98%) |
 
-The agent lost, so I read every miss. All four came from two bugs, not from wrong reasoning:
+The agent lost the first run, so I read every miss. All four came from two bugs:
 
 - **Step limit (3 misses):** the agent was still calling tools on its last step, so it never answered. It now has 8 steps instead of 5, and is told to answer on the last one.
 - **Rounding (1 miss):** the calculator tool cut decimals to 6 digits, so 23304.672 became 23304.7. It now keeps 12.
 
-Both are fixed. A full re-run is pending, so there is no new score yet. Both misses by the bare LLM were wrong arithmetic, which is what the tools are there to prevent.
+The agent now gets all four right. Its one new miss was the coefficient of x^4 in (2x + 3)^7: it worked out the combination with a tool, then multiplied 35 × 16 × 27 itself and got it wrong. The prompt tells it never to do that, so a prompt alone isn't enough.
+
+This is a tie, not a win. The bare LLM changed by one question between runs with nothing changed, so a gap of one or two means little. These problems are too easy to separate the two, and a harder set is the next step.
 
 ```bash
 cd backend
